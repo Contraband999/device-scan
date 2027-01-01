@@ -519,7 +519,17 @@ document.getElementById('fsbtn').addEventListener('click',function(){
     document.body.style.display='none';void document.body.offsetHeight;document.body.style.display='';
   });
 });
-var DEV_CODE='0653';
+var DEV_CODE=null;
+// Built-in codes are kept only as slow, salted hashes. A code becomes known to the page
+// only after someone types the right one; scLearn() must run before comparing.
+var _SCK={'84b6d8fe6d423aca759f490a688f05b6bee03333a3fcc5825872e3c1b76fc46a':function(v){DEV_CODE=v;}};
+function scLearn(v){
+  if(!v)return Promise.resolve();
+  var salt=new Uint8Array('5759b1038c6c254d88e6b3a9f8994fa6'.match(/../g).map(function(h){return parseInt(h,16);}));
+  return crypto.subtle.importKey('raw',new TextEncoder().encode(v),'PBKDF2',false,['deriveBits'])
+    .then(function(k){return crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:salt,iterations:600000},k,256);})
+    .then(function(b){var h=Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0');}).join('');if(_SCK[h])_SCK[h](v);});
+}
 var devModal=document.getElementById('devModal'),devBoxCode=document.getElementById('devBoxCode'),devBoxList=document.getElementById('devBoxList'),devCodeInput=document.getElementById('devCodeInput'),devList=document.getElementById('devList'),devImportFile=document.getElementById('devImportFile');
 function deviceTag(){
   try{
@@ -614,7 +624,8 @@ document.getElementById('devbtn').addEventListener('click',function(){
 });
 document.getElementById('devCancel').addEventListener('click',function(){devModal.classList.remove('show')});
 document.getElementById('devClose').addEventListener('click',function(){devModal.classList.remove('show')});
-document.getElementById('devUnlock').addEventListener('click',function(){
+document.getElementById('devUnlock').addEventListener('click',async function(){
+  await scLearn(devCodeInput.value);
   if(devCodeInput.value===DEV_CODE){
     devBoxCode.style.display='none';devBoxList.style.display='';
     document.getElementById('devSyncCode').value=syncCode();
